@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #020305;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const buf = document.createElement("canvas");
+    const bctx = buf.getContext("2d", { willReadFrequently: true });
+
+    let W = 0;
+    let H = 0;
+    let t = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.floor(window.innerWidth * dpr);
+      H = Math.floor(window.innerHeight * dpr);
+      canvas.width = W;
+      canvas.height = H;
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Organic pseudo-noise for realistic fabric folds and skin grain
+    function hash(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function drawRealisticHacker(bw, bh, laugh) {
+      bctx.clearRect(0, 0, bw, bh);
+
+      // Fit portrait proportionally to center of screen
+      const size = Math.min(bw * 0.92, bh * 0.96);
+      const cx = bw * 0.5;
+      const top = (bh - size) * 0.5 + bh * 0.03;
+
+      bctx.save();
+      bctx.translate(cx - size * 0.5, top);
+      const S = size;
+
+      // Subtle rim backlight behind the hood
+      const backGlow = bctx.createRadialGradient(S * 0.5, S * 0.42, S * 0.14, S * 0.5, S * 0.44, S * 0.52);
+      backGlow.addColorStop(0, "rgba(180, 210, 230, 0.22)");
+      backGlow.addColorStop(0.55, "rgba(70, 95, 115, 0.08)");
+      backGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      bctx.fillStyle = backGlow;
+      bctx.fillRect(0, 0, S, S);
+
+      // --- 1. SHOULDERS & HEAVY HOODIE FABRIC ---
+      const shoulderGrad = bctx.createLinearGradient(S * 0.15, S * 0.62, S * 0.85, S * 0.98);
+      shoulderGrad.addColorStop(0, "#5c646d");
+      shoulderGrad.addColorStop(0.25, "#23282e");
+      shoulderGrad.addColorStop(0.5, "#101317");
+      shoulderGrad.addColorStop(0.78, "#2b323b");
+      shoulderGrad.addColorStop(1, "#6d7782");
+
+      bctx.fillStyle = shoulderGrad;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.02, S * 1.02);
+      bctx.bezierCurveTo(S * 0.06, S * 0.78, S * 0.16, S * 0.67, S * 0.31, S * 0.63);
+      bctx.lineTo(S * 0.69, S * 0.63);
+      bctx.bezierCurveTo(S * 0.84, S * 0.67, S * 0.94, S * 0.78, S * 0.98, S * 1.02);
+      bctx.closePath();
+      bctx.fill();
+
+      // Realistic hoodie drape folds on chest & shoulders
+      const folds = [
+        [0.24, 0.68, 0.18, 0.84, 0.14, 0.99, 0.028, 0.32],
+        [0.32, 0.70, 0.29, 0.85, 0.27, 0.99, 0.022, 0.24],
+        [0.76, 0.68, 0.82, 0.84, 0.86, 0.99, 0.028, 0.36],
+        [0.68, 0.70, 0.71, 0.85, 0.73, 0.99, 0.022, 0.26],
+        [0.37, 0.74, 0.50, 0.87, 0.63, 0.74, 0.025, 0.22]
+      ];
+      folds.forEach(([x1, y1, cx1, cy1, x2, y2, lw, alpha]) => {
+        bctx.strokeStyle = `rgba(210, 225, 240, ${alpha})`;
+        bctx.lineWidth = S * lw;
+        bctx.lineCap = "round";
+        bctx.beginPath();
+        bctx.moveTo(S * x1, S * y1);
+        bctx.quadraticCurveTo(S * cx1, S * cy1, S * x2, S * y2);
+        bctx.stroke();
+      });
+
+      // Hoodie collar overlap & drawstrings
+      bctx.fillStyle = "#080a0d";
+      bctx.beginPath();
+      bctx.moveTo(S * 0.34, S * 0.64);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.79, S * 0.66, S * 0.64);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.72, S * 0.34, S * 0.64);
+      bctx.fill();
+
+      bctx.strokeStyle = "rgba(185, 200, 215, 0.65)";
+      bctx.lineWidth = S * 0.0085;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.435, S * 0.71);
+      bctx.bezierCurveTo(S * 0.425, S * 0.82, S * 0.432, S * 0.90, S * 0.428, S * 0.96);
+      bctx.moveTo(S * 0.565, S * 0.71);
+      bctx.bezierCurveTo(S * 0.575, S * 0.82, S * 0.568, S * 0.90, S * 0.572, S * 0.96);
+      bctx.stroke();
+
+      // --- 2. OUTER HOOD WITH DRAMATIC SIDE LIGHTING ---
+      const hoodOuter = bctx.createLinearGradient(S * 0.2, S * 0.12, S * 0.8, S * 0.64);
+      hoodOuter.addColorStop(0, "#a8b6c4");
+      hoodOuter.addColorStop(0.18, "#3e4650");
+      hoodOuter.addColorStop(0.5, "#15191f");
+      hoodOuter.addColorStop(0.82, "#4c5663");
+      hoodOuter.addColorStop(1, "#c5d3e0");
+
+      bctx.fillStyle = hoodOuter;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.25, S * 0.66);
+      bctx.bezierCurveTo(S * 0.18, S * 0.43, S * 0.21, S * 0.14, S * 0.44, S * 0.075);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.055, S * 0.56, S * 0.075);
+      bctx.bezierCurveTo(S * 0.79, S * 0.14, S * 0.82, S * 0.43, S * 0.75, S * 0.66);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.75, S * 0.25, S * 0.66);
+      bctx.closePath();
+      bctx.fill();
+
+      // Crisp fabric edge rim light on the hood opening
+      bctx.strokeStyle = "rgba(235, 245, 255, 0.85)";
+      bctx.lineWidth = S * 0.011;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.30, S * 0.63);
+      bctx.bezierCurveTo(S * 0.25, S * 0.41, S * 0.29, S * 0.15, S * 0.50, S * 0.135);
+      bctx.bezierCurveTo(S * 0.71, S * 0.15, S * 0.75, S * 0.41, S * 0.70, S * 0.63);
+      bctx.stroke();
+
+      // Deep pitch-black interior cavity of the hood
+      bctx.fillStyle = "#030406";
+      bctx.beginPath();
+      bctx.moveTo(S * 0.31, S * 0.63);
+      bctx.bezierCurveTo(S * 0.265, S * 0.41, S * 0.30, S * 0.165, S * 0.50, S * 0.15);
+      bctx.bezierCurveTo(S * 0.70, S * 0.165, S * 0.735, S * 0.41, S * 0.69, S * 0.63);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.70, S * 0.31, S * 0.63);
+      bctx.closePath();
+      bctx.fill();
+
+      // --- 3. REALISTIC HUMAN FACE EMERGING FROM SHADOW ---
+      const bob = -laugh * S * 0.007;
+
+      // Neck shadow under chin
+      const neckGrad = bctx.createLinearGradient(0, S * 0.55, 0, S * 0.71);
+      neckGrad.addColorStop(0, "#050608");
+      neckGrad.addColorStop(0.55, "#2b3138");
+      neckGrad.addColorStop(1, "#090b0e");
+      bctx.fillStyle = neckGrad;
+      bctx.fillRect(S * 0.41, S * 0.55, S * 0.18, S * 0.15);
+
+      // Cranium, temples, cheekbones, and tapered jawline
+      bctx.save();
+      bctx.beginPath();
+      bctx.moveTo(S * 0.365, S * 0.33 + bob);
+      bctx.bezierCurveTo(S * 0.355, S * 0.42 + bob, S * 0.365, S * 0.48 + bob, S * 0.395, S * 0.535 + bob);
+      bctx.quadraticCurveTo(S * 0.445, S * 0.605 + bob, S * 0.50, S * 0.612 + bob);
+      bctx.quadraticCurveTo(S * 0.555, S * 0.605 + bob, S * 0.605, S * 0.535 + bob);
+      bctx.bezierCurveTo(S * 0.635, S * 0.48 + bob, S * 0.645, S * 0.42 + bob, S * 0.635, S * 0.33 + bob);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.23 + bob, S * 0.365, S * 0.33 + bob);
+      bctx.closePath();
+      bctx.clip();
+
+      // Base skin shading (monochrome low-key studio lighting from below/front)
+      const faceBase = bctx.createRadialGradient(
+        S * 0.50, S * 0.47 + bob, S * 0.02,
+        S * 0.50, S * 0.44 + bob, S * 0.21
+      );
+      faceBase.addColorStop(0, "#e6edf3");
+      faceBase.addColorStop(0.45, "#9aa5b1");
+      faceBase.addColorStop(0.78, "#3e4652");
+      faceBase.addColorStop(1, "#090b0f");
+      bctx.fillStyle = faceBase;
+      bctx.fillRect(S * 0.33, S * 0.22, S * 0.34, S * 0.42);
+
+      // Heavy hood shadow masking the upper forehead & brow
+      const hoodShadow = bctx.createLinearGradient(0, S * 0.24, 0, S * 0.405 + bob);
+      hoodShadow.addColorStop(0, "rgba(2, 3, 5, 0.99)");
+      hoodShadow.addColorStop(0.62, "rgba(3, 4, 7, 0.93)");
+      hoodShadow.addColorStop(0.86, "rgba(5, 7, 11, 0.55)");
+      hoodShadow.addColorStop(1, "rgba(5, 7, 11, 0)");
+      bctx.fillStyle = hoodShadow;
+      bctx.fillRect(S * 0.33, S * 0.22, S * 0.34, S * 0.21);
+
+      // Eye sockets shadow (deep orbital hollows for realistic human anatomy)
+      const leftSocket = bctx.createRadialGradient(S * 0.432, S * 0.395 + bob, S * 0.005, S * 0.432, S * 0.395 + bob, S * 0.048);
+      leftSocket.addColorStop(0, "rgba(5, 7, 10, 0.88)");
+      leftSocket.addColorStop(1, "rgba(5, 7, 10, 0)");
+      bctx.fillStyle = leftSocket;
+      bctx.fillRect(S * 0.37, S * 0.34, S * 0.12, S * 0.11);
+
+      const rightSocket = bctx.createRadialGradient(S * 0.568, S * 0.395 + bob, S * 0.005, S * 0.568, S * 0.395 + bob, S * 0.048);
+      rightSocket.addColorStop(0, "rgba(5, 7, 10, 0.88)");
+      rightSocket.addColorStop(1, "rgba(5, 7, 10, 0)");
+      bctx.fillStyle = rightSocket;
+      bctx.fillRect(S * 0.51, S * 0.34, S * 0.12, S * 0.11);
+
+      // Piercing realistic eyes narrowing into a confident hacker smirk/laugh
+      function drawEye(ex, ey, dir) {
+        bctx.save();
+        // Sclera (white of the eye)
+        bctx.fillStyle = "#dce5ee";
+        bctx.beginPath();
+        bctx.moveTo(ex - S * 0.032, ey + S * 0.002);
+        bctx.quadraticCurveTo(ex, ey - S * 0.013, ex + S * 0.032, ey + S * 0.002);
+        bctx.quadraticCurveTo(ex, ey + S * 0.008, ex - S * 0.032, ey + S * 0.002);
+        bctx.closePath();
+        bctx.fill();
+
+        // Dark iris + specular catchlight
+        bctx.fillStyle = "#07090c";
+        bctx.beginPath();
+        bctx.arc(ex + dir * S * 0.002, ey - S * 0.001, S * 0.0095, 0, Math.PI * 2);
+        bctx.fill();
+
+        bctx.fillStyle = "#ffffff";
+        bctx.beginPath();
+        bctx.arc(ex - S * 0.002, ey - S * 0.004, S * 0.0032, 0, Math.PI * 2);
+        bctx.fill();
+
+        // Lower eyelid pushed up by smiling cheeks
+        bctx.strokeStyle = "rgba(220, 230, 240, 0.7)";
+        bctx.lineWidth = S * 0.004;
+        bctx.beginPath();
+        bctx.moveTo(ex - S * 0.031, ey + S * 0.004);
+        bctx.quadraticCurveTo(ex, ey + S * 0.009, ex + S * 0.031, ey + S * 0.004);
+        bctx.stroke();
+
+        // Furrowed, sharp brow
+        bctx.strokeStyle = "#040507";
+        bctx.lineWidth = S * 0.010;
+        bctx.lineCap = "round";
+        bctx.beginPath();
+        bctx.moveTo(ex - S * 0.035, ey - S * 0.014);
+        bctx.quadraticCurveTo(ex, ey - S * 0.022, ex + S * 0.035, ey - S * 0.011);
+        bctx.stroke();
+        bctx.restore();
+      }
+
+      drawEye(S * 0.432, S * 0.398 + bob, 1);
+      drawEye(S * 0.568, S * 0.398 + bob, -1);
+
+      // Sculpted cheekbones & nose bridge highlights
+      const noseGrad = bctx.createLinearGradient(S * 0.48, S * 0.38, S * 0.52, S * 0.46);
+      noseGrad.addColorStop(0, "rgba(255,255,255,0.25)");
+      noseGrad.addColorStop(0.5, "rgba(255,255,255,0.85)");
+      noseGrad.addColorStop(1, "rgba(90,100,115,0.3)");
+      bctx.fillStyle = noseGrad;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.494, S * 0.385 + bob);
+      bctx.lineTo(S * 0.506, S * 0.385 + bob);
+      bctx.lineTo(S * 0.514, S * 0.456 + bob);
+      bctx.quadraticCurveTo(S * 0.50, S * 0.468 + bob, S * 0.486, S * 0.456 + bob);
+      bctx.closePath();
+      bctx.fill();
+
+      // Nose wings & nostrils shadow
+      bctx.fillStyle = "rgba(15, 18, 24, 0.78)";
+      bctx.beginPath();
+      bctx.ellipse(S * 0.482, S * 0.460 + bob, S * 0.012, S * 0.006, -0.25, 0, Math.PI * 2);
+      bctx.ellipse(S * 0.518, S * 0.460 + bob, S * 0.012, S * 0.006, 0.25, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Raised cheekbones highlight from laughing
+      const cheekL = bctx.createRadialGradient(S * 0.415, S * 0.435 + bob, S * 0.004, S * 0.415, S * 0.435 + bob, S * 0.042);
+      cheekL.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+      cheekL.addColorStop(1, "rgba(255, 255, 255, 0)");
+      bctx.fillStyle = cheekL;
+      bctx.fillRect(S * 0.36, S * 0.39, S * 0.11, S * 0.09);
+
+      const cheekR = bctx.createRadialGradient(S * 0.585, S * 0.435 + bob, S * 0.004, S * 0.585, S * 0.435 + bob, S * 0.042);
+      cheekR.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+      cheekR.addColorStop(1, "rgba(255, 255, 255, 0)");
+      bctx.fillStyle = cheekR;
+      bctx.fillRect(S * 0.53, S * 0.39, S * 0.11, S * 0.09);
+
+      // Deep nasolabial laugh creases
+      bctx.strokeStyle = "rgba(12, 15, 20, 0.85)";
+      bctx.lineWidth = S * 0.0065;
+      bctx.lineCap = "round";
+      bctx.beginPath();
+      bctx.moveTo(S * 0.462, S * 0.448 + bob);
+      bctx.quadraticCurveTo(S * 0.412, S * 0.482 + bob, S * 0.406, S * 0.525 + bob);
+      bctx.moveTo(S * 0.538, S * 0.448 + bob);
+      bctx.quadraticCurveTo(S * 0.588, S * 0.482 + bob, S * 0.594, S * 0.525 + bob);
+      bctx.stroke();
+
+      // --- 4. REALISTIC LAUGHING MOUTH, TEETH & CHIN ---
+      const openH = S * (0.036 + laugh * 0.022);
+      const mY = S * 0.492 + bob;
+
+      // Mouth opening
+      bctx.save();
+      bctx.beginPath();
+      bctx.moveTo(S * 0.418, mY);
+      bctx.quadraticCurveTo(S * 0.50, mY + S * 0.011, S * 0.582, mY);
+      bctx.bezierCurveTo(
+        S * 0.568, mY + openH * 1.32,
+        S * 0.432, mY + openH * 1.32,
+        S * 0.418, mY
+      );
+      bctx.closePath();
+      bctx.fillStyle = "#050608";
+      bctx.fill();
+      bctx.clip();
+
+      // Upper teeth arc with subtle individual tooth shading
+      const teethGrad = bctx.createLinearGradient(S * 0.42, mY, S * 0.58, mY);
+      teethGrad.addColorStop(0, "#7c8794");
+      teethGrad.addColorStop(0.22, "#eef4fa");
+      teethGrad.addColorStop(0.5, "#ffffff");
+      teethGrad.addColorStop(0.78, "#eef4fa");
+      teethGrad.addColorStop(1, "#7c8794");
+
+      bctx.fillStyle = teethGrad;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.422, mY + S * 0.002);
+      bctx.quadraticCurveTo(S * 0.50, mY + S * 0.011, S * 0.578, mY + S * 0.002);
+      bctx.quadraticCurveTo(S * 0.50, mY + S * 0.029, S * 0.422, mY + S * 0.002);
+      bctx.closePath();
+      bctx.fill();
+
+      // Subtle vertical tooth separations
+      bctx.strokeStyle = "rgba(40, 50, 62, 0.38)";
+      bctx.lineWidth = S * 0.0018;
+      for (let i = -4; i <= 4; i++) {
+        const tx = S * (0.50 + i * 0.015);
+        bctx.beginPath();
+        bctx.moveTo(tx, mY + S * 0.004);
+        bctx.lineTo(tx, mY + S * 0.021);
+        bctx.stroke();
+      }
+      bctx.restore();
+
+      // Lower lip & chin highlight
+      bctx.strokeStyle = "rgba(225, 235, 245, 0.72)";
+      bctx.lineWidth = S * 0.0055;
+      bctx.beginPath();
+      bctx.moveTo(S * 0.435, mY + openH * 1.12);
+      bctx.quadraticCurveTo(S * 0.50, mY + openH * 1.28, S * 0.565, mY + openH * 1.12);
+      bctx.stroke();
+
+      const chinGlow = bctx.createRadialGradient(S * 0.50, S * 0.578 + bob, S * 0.004, S * 0.50, S * 0.578 + bob, S * 0.036);
+      chinGlow.addColorStop(0, "rgba(245, 250, 255, 0.78)");
+      chinGlow.addColorStop(1, "rgba(245, 250, 255, 0)");
+      bctx.fillStyle = chinGlow;
+      bctx.fillRect(S * 0.45, S * 0.54, S * 0.10, S * 0.07);
+
+      bctx.restore(); // end face clip
+      bctx.restore(); // end portrait transform
+    }
+
+    function loop() {
+      // Fine cell size so 1s and 0s form photorealistic shading
+      const cell = Math.max(6, Math.round(Math.min(W, H) / 118));
+      const cols = Math.ceil(W / cell);
+      const rows = Math.ceil(H / cell);
+
+      if (buf.width !== cols || buf.height !== rows) {
+        buf.width = cols;
+        buf.height = rows;
+      }
+
+      // Natural laughing motion
+      const laugh = Math.pow(Math.sin(t * 0.075) * 0.5 + 0.5, 1.4);
+      drawRealisticHacker(cols, rows, laugh);
+
+      const pixels = bctx.getImageData(0, 0, cols, rows).data;
+
+      ctx.fillStyle = "#020305";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.font = `700 ${cell}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const tick = Math.floor(t * 0.15);
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = (r * cols + c) * 4;
+          const lum = (pixels[idx] * 0.299 + pixels[idx + 1] * 0.587 + pixels[idx + 2] * 0.114) / 255;
+
+          // Subtle background binary matrix shimmer, crisp portrait in foreground
+          if (lum < 0.045) {
+            const bgNoise = hash(c, r + (tick % 17));
+            if (bgNoise > 0.72) {
+              ctx.fillStyle = "rgba(18, 34, 48, 0.32)";
+              ctx.fillText(bgNoise > 0.86 ? "1" : "0", c * cell + cell * 0.5, r * cell + cell * 0.5);
+            }
+            continue;
+          }
+
+          // Lit contours & facial highlights render as '1', midtones/shadows as '0'
+          const bit = lum > 0.26 ? "1" : "0";
+
+          if (lum > 0.72) {
+            const a = Math.min(1, 0.75 + lum * 0.3);
+            ctx.fillStyle = `rgba(215, 245, 255, ${a.toFixed(2)})`;
+          } else if (lum > 0.38) {
+            const a = 0.45 + lum * 0.65;
+            ctx.fillStyle = `rgba(56, 189, 248, ${a.toFixed(2)})`;
+          } else if (lum > 0.16) {
+            const a = 0.35 + lum * 1.4;
+            ctx.fillStyle = `rgba(14, 116, 144, ${a.toFixed(2)})`;
+          } else {
+            ctx.fillStyle = "rgba(15, 38, 56, 0.65)";
+          }
+
+          ctx.fillText(bit, c * cell + cell * 0.5, r * cell + cell * 0.5);
+        }
+      }
+
+      t++;
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
